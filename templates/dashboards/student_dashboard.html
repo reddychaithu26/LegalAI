@@ -1,0 +1,169 @@
+{% extends "layout.html" %}
+{% block title %}Student Learning Panel{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div class="container">
+    <h1 class="page-title">Welcome, {{ session.get('first_name') }} 🎓</h1>
+    <p class="page-sub">Student Learning Panel — study landmark cases, IPC sections and test your knowledge</p>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-num">{{ famous_cases|length }}</div>
+      <div class="stat-label">Landmark Cases</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">{{ ipc_sections|length }}</div>
+      <div class="stat-label">IPC Sections</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">1</div>
+      <div class="stat-label">Quiz Available</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">⚡ Quick Actions</h3>
+    <div class="quick-actions">
+      <a href="#cases" class="quick-action-btn"><span class="qa-icon">📖</span><span>Landmark Cases</span></a>
+      <a href="#ipc" class="quick-action-btn"><span class="qa-icon">⚖</span><span>IPC Sections</span></a>
+      <a href="#quiz" class="quick-action-btn"><span class="qa-icon">🧠</span><span>Legal Quiz</span></a>
+    </div>
+  </div>
+
+  <div class="card" id="cases">
+    <h3 class="card-title">📖 Landmark Indian Cases</h3>
+    {% for case in famous_cases %}
+      <div class="case-study-item">
+        <div class="case-study-header">
+          <h4 class="case-study-title">{{ case.title }}</h4>
+          <span class="badge badge-{{ case.impact|lower }}">{{ case.impact }}</span>
+          <span class="badge badge-civil">{{ case.type }}</span>
+        </div>
+        <p class="case-study-court">🏛 {{ case.court }}</p>
+        <p class="case-study-summary">{{ case.summary }}</p>
+      </div>
+    {% endfor %}
+  </div>
+
+  <div class="card" id="ipc">
+    <h3 class="card-title">⚖ Key IPC Sections</h3>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Section</th><th>Offence</th><th>Punishment</th></tr>
+        </thead>
+        <tbody>
+          {% for s in ipc_sections %}
+            <tr>
+              <td><strong class="gold-text">{{ s.section }}</strong></td>
+              <td>{{ s.title }}</td>
+              <td>{{ s.punishment }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 class="card-title">📚 Important Legal Concepts</h3>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;">
+      <div style="background:var(--cream);border:1px solid var(--border-lt);border-radius:var(--radius);padding:1rem;">
+        <div style="font-weight:600;color:var(--navy);margin-bottom:6px;">FIR (First Information Report)</div>
+        <div style="font-size:13px;color:var(--muted);">A document prepared by police when they receive information about a cognizable offence. Filed under CrPC §154.</div>
+      </div>
+      <div style="background:var(--cream);border:1px solid var(--border-lt);border-radius:var(--radius);padding:1rem;">
+        <div style="font-weight:600;color:var(--navy);margin-bottom:6px;">Writ Petition</div>
+        <div style="font-size:13px;color:var(--muted);">A formal written order from a court commanding an entity to perform or stop a specific action. Filed under Article 32 or 226.</div>
+      </div>
+      <div style="background:var(--cream);border:1px solid var(--border-lt);border-radius:var(--radius);padding:1rem;">
+        <div style="font-weight:600;color:var(--navy);margin-bottom:6px;">Bail</div>
+        <div style="font-size:13px;color:var(--muted);">Temporary release of an accused person awaiting trial, sometimes on condition that money is lodged to guarantee appearance in court.</div>
+      </div>
+      <div style="background:var(--cream);border:1px solid var(--border-lt);border-radius:var(--radius);padding:1rem;">
+        <div style="font-weight:600;color:var(--navy);margin-bottom:6px;">PIL (Public Interest Litigation)</div>
+        <div style="font-size:13px;color:var(--muted);">Litigation filed in court for the protection of public interest. Any citizen can file a PIL in the High Court or Supreme Court.</div>
+      </div>
+      <div style="background:var(--cream);border:1px solid var(--border-lt);border-radius:var(--radius);padding:1rem;">
+        <div style="font-weight:600;color:var(--navy);margin-bottom:6px;">Affidavit</div>
+        <div style="font-size:13px;color:var(--muted);">A written statement confirmed by oath or affirmation, used as evidence in court proceedings.</div>
+      </div>
+      <div style="background:var(--cream);border:1px solid var(--border-lt);border-radius:var(--radius);padding:1rem;">
+        <div style="font-weight:600;color:var(--navy);margin-bottom:6px;">Cognizable Offence</div>
+        <div style="font-size:13px;color:var(--muted);">An offence for which police may arrest without a warrant. Examples: murder, robbery, kidnapping (IPC §2(c) CrPC).</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="quiz">
+    <h3 class="card-title">🧠 Legal Quiz</h3>
+    <div id="quizBox">
+      <div class="quiz-question">
+        <p class="quiz-q-text">1. Under which section does 'Cheating & Dishonesty' fall in IPC?</p>
+        <div class="quiz-options">
+          <button class="quiz-opt" onclick="answer(0,this,false)">§302</button>
+          <button class="quiz-opt" onclick="answer(0,this,false)">§376</button>
+          <button class="quiz-opt" onclick="answer(0,this,true)">§420</button>
+          <button class="quiz-opt" onclick="answer(0,this,false)">§498A</button>
+        </div>
+        <p class="quiz-feedback" id="fb0" style="display:none;"></p>
+      </div>
+      <hr style="margin:1.25rem 0;">
+      <div class="quiz-question">
+        <p class="quiz-q-text">2. Which Article of the Constitution guarantees Right to Life and Personal Liberty?</p>
+        <div class="quiz-options">
+          <button class="quiz-opt" onclick="answer(1,this,false)">Article 14</button>
+          <button class="quiz-opt" onclick="answer(1,this,true)">Article 21</button>
+          <button class="quiz-opt" onclick="answer(1,this,false)">Article 19</button>
+          <button class="quiz-opt" onclick="answer(1,this,false)">Article 32</button>
+        </div>
+        <p class="quiz-feedback" id="fb1" style="display:none;"></p>
+      </div>
+      <hr style="margin:1.25rem 0;">
+      <div class="quiz-question">
+        <p class="quiz-q-text">3. The Kesavananda Bharati case (1973) established which doctrine?</p>
+        <div class="quiz-options">
+          <button class="quiz-opt" onclick="answer(2,this,false)">Doctrine of Laches</button>
+          <button class="quiz-opt" onclick="answer(2,this,false)">Doctrine of Waiver</button>
+          <button class="quiz-opt" onclick="answer(2,this,true)">Basic Structure Doctrine</button>
+          <button class="quiz-opt" onclick="answer(2,this,false)">Doctrine of Pith & Substance</button>
+        </div>
+        <p class="quiz-feedback" id="fb2" style="display:none;"></p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function answer(qNum, btn, correct) {
+  const opts = btn.closest('.quiz-options').querySelectorAll('.quiz-opt');
+  opts.forEach(b => b.disabled = true);
+  const fb = document.getElementById('fb' + qNum);
+  fb.style.display = 'block';
+  const answers = [
+    '✅ Correct! §420 IPC — Cheating & Dishonesty carries up to 7 years imprisonment + fine.',
+    '✅ Correct! Article 21 — Right to Life was expanded by Maneka Gandhi v. Union of India (1978).',
+    '✅ Correct! The Basic Structure Doctrine prevents Parliament from altering the Constitution\'s core framework.'
+  ];
+  const wrong = [
+    '❌ Incorrect. The correct answer is §420 — Cheating & Dishonesty.',
+    '❌ Incorrect. The correct answer is Article 21 — Right to Life and Personal Liberty.',
+    '❌ Incorrect. The correct answer is the Basic Structure Doctrine (Kesavananda Bharati, 1973).'
+  ];
+  if (correct) {
+    btn.style.background = '#2D7A4F'; btn.style.color = '#fff'; btn.style.borderColor = '#2D7A4F';
+    fb.textContent = answers[qNum]; fb.style.color = '#2D7A4F';
+  } else {
+    btn.style.background = '#A32D2D'; btn.style.color = '#fff'; btn.style.borderColor = '#A32D2D';
+    opts.forEach(b => { if(b.onclick.toString().includes('true')){ b.style.background='#2D7A4F'; b.style.color='#fff'; }});
+    fb.textContent = wrong[qNum]; fb.style.color = '#A32D2D';
+  }
+}
+</script>
+{% endblock %}
