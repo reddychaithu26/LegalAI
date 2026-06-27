@@ -3,12 +3,13 @@ import sqlite3
 import pickle
 import os
 import json
+import csv
 from datetime import datetime
 
 app = Flask(__name__)
 app.secret_key = "legal_ai_secret_key_2025"
 
-# ─── LEGAL DATA ───────────────────────────────────────────────────────────────
+# ─── LEGAL DATA (hardcoded — no external data/ folder needed) ────────────────
 
 LEGAL_DATA = {
     "civil": {
@@ -55,6 +56,14 @@ LEGAL_DATA = {
     }
 }
 
+COURTS_DATA = {
+    "Hyderabad": ["Telangana High Court", "City Civil Court", "District Consumer Forum", "Family Court", "Sessions Court", "Labour Court"],
+    "Delhi": ["Delhi High Court", "Tis Hazari District Courts", "Family Court Dwarka", "Consumer Disputes Redressal Forum", "Sessions Court"],
+    "Mumbai": ["Bombay High Court", "City Civil & Sessions Court", "Family Court Bandra", "Consumer Forum Andheri", "Labour Court"],
+    "Bengaluru": ["Karnataka High Court", "City Civil Court", "Consumer Forum", "Family Court", "Sessions Court"],
+    "Chennai": ["Madras High Court", "City Civil Court", "Consumer Forum", "Family Court", "Sessions Court"],
+}
+
 LAWYERS_DATA = {
     "Hyderabad": [
         {"name": "Adv. Suresh Rao", "spec": "Property & Civil Law", "exp": 15, "rating": 4.9, "fee": 1500, "cases": 320, "phone": "+91 98765 43210", "court": "Telangana High Court"},
@@ -81,14 +90,6 @@ LAWYERS_DATA = {
         {"name": "Adv. Murugan K.", "spec": "Criminal & Family Law", "exp": 20, "rating": 4.7, "fee": 1500, "cases": 420, "phone": "+91 98765 43250", "court": "Madras High Court"},
         {"name": "Adv. Lakshmi S.", "spec": "Labour & Consumer Law", "exp": 8, "rating": 4.6, "fee": 1000, "cases": 160, "phone": "+91 98765 43251", "court": "Labour Court, Chennai"},
     ],
-}
-
-COURTS_DATA = {
-    "Hyderabad": ["Telangana High Court", "City Civil Court", "District Consumer Forum", "Family Court", "Sessions Court", "Labour Court"],
-    "Delhi": ["Delhi High Court", "Tis Hazari District Courts", "Family Court Dwarka", "Consumer Disputes Redressal Forum", "Sessions Court"],
-    "Mumbai": ["Bombay High Court", "City Civil & Sessions Court", "Family Court Bandra", "Consumer Forum Andheri", "Labour Court"],
-    "Bengaluru": ["Karnataka High Court", "City Civil Court", "Consumer Forum", "Family Court", "Sessions Court"],
-    "Chennai": ["Madras High Court", "City Civil Court", "Consumer Forum", "Family Court", "Sessions Court"],
 }
 
 FAMOUS_CASES = [
@@ -165,8 +166,35 @@ init_db()
 
 # ─── ML PREDICTION ────────────────────────────────────────────────────────────
 
-def predict_case(text):
-    """Rule-based prediction — replace with ML model when available."""
+# Load the trained ML model (TF-IDF + Multinomial Naive Bayes)
+# Trained on cases.csv via train_model.py — produces model.pkl at project root
+ML_MODEL = None
+MODEL_PATH = os.path.join(os.path.dirname(__file__), "model.pkl")
+try:
+    with open(MODEL_PATH, "rb") as f:
+        ML_MODEL = pickle.load(f)          # dict: {"vectorizer": ..., "classifier": ...}
+    print(f"[LegalAI] ML model loaded successfully from {MODEL_PATH}")
+except FileNotFoundError:
+    print(f"[LegalAI] WARNING: model.pkl not found at {MODEL_PATH}.")
+    print("[LegalAI] Run 'python train_model.py' first. Falling back to keyword classifier.")
+
+# Court and complexity lookup (kept separate from the ML model — the model only
+# predicts the category; we map category -> court/complexity deterministically)
+COURTS = {
+    "civil": "District Civil Court",
+    "criminal": "Sessions Court / Magistrate Court",
+    "consumer": "District Consumer Forum",
+    "family": "Family Court",
+    "labour": "Labour Court / Industrial Tribunal",
+    "cyber": "Cyber Cell / Sessions Court",
+}
+COMPLEXITY_MAP = {
+    "civil": "High", "criminal": "High", "consumer": "Low",
+    "family": "Moderate", "labour": "Moderate", "cyber": "Moderate",
+}
+
+def predict_case_keyword_fallback(text):
+    """Rule-based fallback — used only if model.pkl is missing."""
     text_lower = text.lower()
     keywords = {
         "civil":    ["property", "land", "possession", "title", "ownership", "contract", "agreement", "money", "debt", "loan", "rent", "tenant"],
@@ -176,21 +204,27 @@ def predict_case(text):
         "labour":   ["job", "salary", "employer", "termination", "fired", "pf", "provident", "workplace", "employee", "wage"],
         "cyber":    ["hacked", "fraud", "online", "phishing", "password", "bank transfer", "otp", "scam", "social media", "data"],
     }
-    courts = {
-        "civil": "District Civil Court",
-        "criminal": "Sessions Court / Magistrate Court",
-        "consumer": "District Consumer Forum",
-        "family": "Family Court",
-        "labour": "Labour Court / Industrial Tribunal",
-        "cyber": "Cyber Cell / Sessions Court",
-    }
-    complexity_map = {
-        "civil": "High", "criminal": "High", "consumer": "Low",
-        "family": "Moderate", "labour": "Moderate", "cyber": "Moderate",
-    }
     scores = {k: sum(1 for kw in v if kw in text_lower) for k, v in keywords.items()}
     category = max(scores, key=scores.get) if max(scores.values()) > 0 else "civil"
-    return category, courts[category], complexity_map[category]
+    return category
+
+def predict_case(text):
+    """
+    Predicts (category, court, complexity) for a given case description.
+    Uses the trained ML model (TF-IDF + Naive Bayes) if available,
+    otherwise falls back to keyword matching.
+    """
+    if ML_MODEL is not None:
+        vectorizer = ML_MODEL["vectorizer"]
+        classifier = ML_MODEL["classifier"]
+        text_vec = vectorizer.transform([text])
+        category = classifier.predict(text_vec)[0]
+        confidence = max(classifier.predict_proba(text_vec)[0]) * 100
+        print(f"[LegalAI] ML prediction: {category} ({confidence:.1f}% confidence)")
+    else:
+        category = predict_case_keyword_fallback(text)
+
+    return category, COURTS[category], COMPLEXITY_MAP[category]
 
 # ─── ROUTES ───────────────────────────────────────────────────────────────────
 
