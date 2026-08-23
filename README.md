@@ -1,4 +1,4 @@
-# ⚖️ LegalAI – Intelligent Legal Assistance Platform
+# ⚖️ LegalAI – Intelligent Legal Case Analysis using NLP and ML
 
 ## 📌 Overview
 
