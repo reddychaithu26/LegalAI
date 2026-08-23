@@ -58,7 +58,7 @@ The system is designed to simplify access to legal information by assisting user
 ## 📂 Project Structure
 
 ```text
-LegalAI/
+Intelligent-Legal-Case-Analysis-using-NLP-and-ML/
 │
 ├── app.py
 ├── requirements.txt
@@ -119,7 +119,7 @@ LegalAI/
 ### Clone the repository
 
 ```bash
-git clone https://github.com/reddychaithu26/LegalAI.git
+git clone https://github.com/reddychaithu26/Intelligent-Legal-Case-Analysis-using-NLP-and-ML.git
 ```
 
 ### Navigate to the project folder
